@@ -3,17 +3,17 @@
   "short_name": "MDK",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#e7e4df",
   "theme_color": "#141210",
   "lang": "de",
   "icons": [
     {
-      "src": "mdk-arzt-192.png",
+      "src": "mdk-cartoon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "mdk-arzt-512.png",
+      "src": "mdk-cartoon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
