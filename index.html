@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDK-Stellungnahme Augenheilkunde</title>
+<meta name="claude:search" content="Werkzeug zum Zusammenstellen von Stellungnahmen an den Medizinischen Dienst oder private Versicherer, warum eine Augenoperation stationär erfolgte. Man hakt Begründungsbausteine an, trägt wenige Befunde ein und kopiert den fertigen Brieftext oder sammelt mehrere Fälle in einer Mappe und lädt sie als Word-Datei herunter. Zweispaltig: Bausteinliste mit Feldern links, Textvorschau rechts. Auch bekannt als Textbaustein-Generator oder Briefassistent für Fehlbelegungsprüfungen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#615b54,#a59e95);--line:light-dark(#d3cec7,#3a3531);--acc:#c8371e;--accSoft:light-dark(#f6e1dc,#3a201a);--mark:light-dark(#fbe3a6,#5a4612)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--ink);color:var(--bg);padding:22px 16px 20px}
+header .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(28px,4vw,42px);font-weight:700}
+header p{margin:6px 0 0;color:light-dark(#cfc9c1,#6b645c);max-width:62ch;font-size:15px}
+header .in button{background:transparent;border:1.5px solid currentColor;border-radius:6px;padding:10px 16px;min-height:44px;cursor:pointer;color:inherit}
+</style>
+<header><div class="in">
+<div><h1>MDK-Stellungnahme</h1><p>Gründe anhaken, Befunde eintragen, Text kopieren. Gespeichert wird nichts; nach dem Schließen ist der Fall leer.</p></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="help" type="button">Anleitung</button><button id="reset" type="button">Neuer Fall</button></div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card+.card{margin-top:16px}
+h2{font-size:20px;font-weight:700;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label.f.w{grid-column:1/-1}
+div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);grid-column:1/-1}div.f[hidden]{display:none}
+input[type=text],input[type=number],select{font-size:16px;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dsel{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1fr);gap:6px}
+.dsel select{padding:9px 6px}
+.grp{font-size:13px;font-weight:700;color:var(--acc);margin:18px 0 6px}
+.grp:first-child{margin-top:0}
+.bs{border-top:1px solid var(--line)}
+.bs>label{display:flex;gap:12px;align-items:center;padding:10px 0;min-height:48px;cursor:pointer}
+.bs>label input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.bs .id{font-weight:700;width:2.4em;flex:none}
+.bs.on{background:var(--accSoft);margin:0 -18px;padding:0 18px;border-top-color:transparent}
+.bs .body{padding:2px 0 16px 34px}
+.tip{font-size:13px;color:var(--mute);margin:10px 0 0}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:40px;grid-column:1/-1;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+</style>
+<main>
+<section id="left">
+<div class="card">
+<h2>Fall</h2>
+<div class="seg" id="segArt"></div>
+<div class="seg" id="segKT"></div>
+<div class="grid" id="base"></div>
+</div>
+<div class="card">
+<h2>Begründung</h2>
+<div id="list"></div>
+</div>
+</section>
+
+<style>
+#right{position:sticky;top:16px}
+@media(max-width:900px){#right{position:static}}
+.out{max-height:calc(100vh - 330px);min-height:200px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.ghost{background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}
+.mini{background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-height:40px;cursor:pointer;font-size:14px}
+#ml{list-style:none;margin:12px 0;padding:0}
+#ml li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+#ml li .k{font-weight:700}#ml li .m{flex:1;font-size:14px;color:var(--mute)}
+#ml li.ed{background:var(--accSoft)}
+.warn{color:var(--acc)}
+#msg{font-size:14px;min-height:1.2em;margin:8px 0 0}
+@media(max-width:900px){.out{max-height:none}}
+.out p{margin:0 0 12px;white-space:pre-wrap}
+.out .lit{font-size:14px}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+#man{width:100%;min-height:60vh;font-size:16px;line-height:1.55;font-family:inherit;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);resize:vertical}
+.bar .st{font-size:14px;color:var(--mute)}
+.copy{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:10px 18px;min-height:44px;font-weight:700;cursor:pointer}
+.empty{color:var(--mute)}
+button:disabled{opacity:.45;cursor:default}
+@media(max-width:900px){.dock{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:5}}
+@media(min-width:901px){.dock{display:none}}
+</style>
+<section id="right">
+<div class="card">
+<div class="bar"><h2 style="margin:0">Brieftext</h2><span class="st" id="st"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="edit" type="button">Von Hand bearbeiten</button><button class="copy" id="copy" type="button">Text kopieren</button></span></div>
+<div id="manBar" hidden class="tip" style="margin:0 0 10px">Von Hand bearbeitet: Änderungen links werden nicht mehr übernommen. <button class="mini" id="manOff" type="button">Zurück zum automatischen Text</button></div>
+<textarea id="man" hidden aria-label="Brieftext bearbeiten"></textarea>
+<div class="out" id="out"></div>
+</div>
+<div class="card">
+<h2>Sammelmappe <span id="mc" style="font-weight:400;color:var(--mute)"></span></h2>
+<div class="row">
+<label class="f" style="flex:1 1 220px">Kennung für das Sekretariat<input type="text" id="kenn" data-k="base.kenn" placeholder="z. B. Fallnummer oder Aktenzeichen der Kasse" autocomplete="off"></label>
+<button class="copy" id="add" type="button">Zur Mappe, nächster Fall</button>
+</div>
+<ul id="ml"></ul>
+<div class="row"><button class="copy" id="dl" type="button">Word-Datei herunterladen</button><button class="ghost" id="cpall" type="button">Alle Briefe kopieren</button><button class="mini" id="clr" type="button">Mappe leeren</button></div>
+<p id="msg" role="status"></p>
+<p class="tip">Jeder Fall beginnt in der Word-Datei auf einer neuen Seite, mit der Kennung als Kopfzeile; offene Felder sind gelb markiert. Die Mappe bleibt nur bis zum Schließen der Seite erhalten.</p>
+</div>
+</section>
+</main>
+
+<style>
+dialog{max-width:760px;width:calc(100% - 24px);max-height:calc(100vh - 40px);border:0;border-radius:12px;padding:0;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog .hd{position:sticky;top:0;background:var(--ink);color:var(--bg);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog .hd h2{margin:0;font-size:22px}
+dialog .hd button{background:transparent;color:inherit;border:1.5px solid currentColor;border-radius:6px;padding:8px 14px;min-height:44px;cursor:pointer}
+dialog .bd{padding:6px 20px 22px}
+dialog h3{font-size:17px;margin:20px 0 8px;color:var(--acc)}
+dialog ol,dialog ul{margin:0;padding-left:22px}
+dialog li{margin:4px 0}
+dialog p{margin:8px 0}
+dialog .tb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+dialog .tb b{white-space:nowrap}
+</style>
+<dialog id="dlg" aria-labelledby="dlgT">
+<div class="hd"><h2 id="dlgT">Anleitung</h2><button type="button" id="dlgX">Schließen</button></div>
+<div class="bd">
+<p>Die App setzt Stellungnahmen an den MDK oder an private Versicherer aus vorformulierten Textbausteinen zusammen: warum eine Augenoperation stationär erfolgte und warum der Aufenthalt gegebenenfalls länger dauerte.</p>
+
+<h3>Einen Brief erstellen</h3>
+<ol>
+<li><b>Art wählen:</b> Erststellungnahme oder Widerspruch. Beim Widerspruch erscheint die Begründung „alleinstehend“ automatisch in der Langfassung mit Fachgesellschaften.</li>
+<li><b>Kostenträger wählen:</b> GKV schließt mit § 8 Abs. 3 AOP-Vertrag, PKV mit § 192 VVG.</li>
+<li><b>Falldaten eintragen:</b> Geschlecht, Alter, Auge, Eingriff aus dem Klappmenü (über „Weitere hinzufügen …“ lassen sich eigene Eingriffe und Unterzeichner ergänzen; der Browser merkt sie sich), Anästhesie und Datum des Kassenschreibens.</li>
+<li><b>Gründe anhaken:</b> Unter „Begründung“ die zutreffenden Bausteine auswählen. Zu jedem erscheinen nur die Felder, die er braucht, und ein Hinweis zur Dokumentation in der Akte.</li>
+<li><b>Prüfen:</b> Rechts entsteht der Brieftext. Gelb markierte Stellen fehlen noch; oben steht, wie viele Felder offen sind.</li>
+<li><b>Korrigieren:</b> Mit „Von Hand bearbeiten“ lässt sich der fertige Text direkt ändern. Danach werden Änderungen links nicht mehr übernommen; „Zurück zum automatischen Text“ verwirft die Handkorrekturen.</li>
+<li><b>Übernehmen:</b> „Text kopieren“ und in den Briefkopf einfügen, oder den Fall in die Sammelmappe legen (unten).</li>
+</ol>
+
+<h3>Mehrere Fälle als Word-Datei</h3>
+<ol>
+<li>Fall ausfüllen und unter „Sammelmappe“ eine <b>Kennung</b> eintragen, z. B. Fallnummer oder Aktenzeichen der Kasse.</li>
+<li><b>„Zur Mappe, nächster Fall“</b> klicken. Der Fall wird abgelegt, die Eingabe ist für die nächste Akte leer. Kassenart und Briefart bleiben eingestellt.</li>
+<li>Korrigieren: in der Liste <b>„Bearbeiten“</b>, ändern, dann <b>„In Mappe aktualisieren“</b>.</li>
+<li>Zum Schluss <b>„Word-Datei herunterladen“</b> und den Speichern-Dialog bestätigen. Die Datei enthält vorne eine Übersicht; jeder Brief beginnt auf einer neuen Seite mit der Kennung als Überschrift. Offene Felder sind gelb markiert.</li>
+<li>Die Datei an das Sekretariat schicken, das die Texte in den Briefbogen übernimmt.</li>
+</ol>
+<p>Steht der Download nicht zur Verfügung (z. B. bei manchen geteilten Links): <b>„Alle Briefe kopieren“</b> und in ein leeres Word-Dokument einfügen. Auch dann beginnt jeder Fall auf einer neuen Seite.</p>
+
+<h3>Wichtig</h3>
+<ul>
+<li><b>Nichts wird gespeichert.</b> Fall und Mappe gehen beim Schließen der Seite verloren. Die Mappe daher vorher herunterladen.</li>
+<li><b>Keine Namen eingeben.</b> Als Kennung genügt die Fallnummer; die Texte selbst enthalten keine Patientendaten.</li>
+<li><b>Bausteine kombinieren.</b> „Alleinstehend“ (A1) oder eine Zuweisung (A12, A13) wirken am stärksten zusammen mit einem medizinischen Grund wie A2, A3, A4 oder A5.</li>
+<li><b>Vor dem Versand ärztlich prüfen.</b> Jeder Baustein trägt nur, wenn die genannten Befunde in der Akte dokumentiert sind.</li>
+</ul>
+
+<h3>Die Bausteine</h3>
+<div class="tb">
+<b>A1–A13</b><span>Warum stationär operiert wurde: häusliche Versorgung, ASA 3, Einäugigkeit, keine Brille unter Verband, Hochrisiko-Eingriff, Antikoagulation, Anaphylaxie, Schiel-OP, Lidtumor, DCR, Kommunikation, Zuweisung.</span>
+<b>B1–B7</b><span>Warum der Aufenthalt länger dauerte: Vorderkammerblutung, Hypotonie, Druckanstieg, Tamponade, Entzündung, Tensio-Profil, Erosio.</span>
+<b>C1–C3</b><span>Für Widersprüche: Antwort auf Standardschreiben, Richtigstellung falscher Angaben, Nachweis der Überwachung.</span>
+</div>
+<p>Die passende Literatur wird automatisch angehängt.</p>
+</div>
+</dialog>
+<div class="dock"><span class="st" id="st2"></span><button class="copy" id="copy2" type="button">Text kopieren</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const M=(l)=>'\u0001'+l+'\u0002';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const EXT={
+ eingriff:{label:'Eingriff',wide:1,ls:'mdk-eingriffe',newLabel:'Neuer Eingriff (mit Artikel, damit der Satz passt)',ph:'z. B. eine perforierende Keratoplastik',defs:[
+  'eine Phakoemulsifikation mit Implantation einer Hinterkammerlinse',
+  'ein glaukomchirurgischer Eingriff (Trabektom)',
+  'ein glaukomchirurgischer Eingriff (iStent inject)',
+  'ein glaukomchirurgischer filtrierender Eingriff (XEN)',
+  'ein glaukomchirurgischer filtrierender Eingriff (PreserFlo)',
+  'ein glaukomchirurgischer Eingriff (Zyklophotokoagulation)',
+  'ein glaukomchirurgischer Eingriff (Trabekulektomie)',
+  'eine 27G-Pars-plana-Vitrektomie mit HKL-Explantation und Artisan-Implantation',
+  'eine 27G-Pars-plana-Vitrektomie mit HKL-Explantation, Artisan-Implantation und basaler Iridektomie',
+  'eine 23G-Pars-plana-Vitrektomie',
+  'eine Filterkissenrevision nach filtrierender Glaukomchirurgie']},
+ unter:{label:'Unterzeichnung',ls:'mdk-unterzeichner',last:'mdk-unter-zuletzt',none:'ohne Unterzeichnung',newLabel:'Neuer Eintrag (Name, Funktion)',ph:'z. B. Dr. Maria Muster, Oberärztin',defs:['Prof. Dr. Randolf Widder, Chefarzt']}
+};
+const EXTC={};for(const k in EXT)EXTC[k]=LS.get(EXT[k].ls,[]);
+const extList=k=>EXT[k].defs.concat(EXTC[k].filter(x=>!EXT[k].defs.includes(x)));
+const NEWBASE=()=>({unter:LS.get('mdk-unter-zuletzt',EXT.unter.defs[0]),g:'f',auge:'rechten',anae:'Allgemeinanästhesie',eingriff:'eine Phakoemulsifikation mit Implantation einer Hinterkammerlinse'});
+const S={art:'erst',kt:'gkv',base:NEWBASE(),sel:{},v:{},mappe:[],edit:null,manual:null};
+
+const BASE=[
+ ['g','Geschlecht','gseg'],
+ ['alter','Alter (Jahre)','num'],
+ ['auge','Operiertes Auge','sel',[['rechten','rechts'],['linken','links']]],
+ ['datumOP','OP-Datum','date'],
+ ['eingriff','Eingriff','ext'],
+ ['phako','mit Phakoemulsifikation und Implantation einer Hinterkammerlinse','chk'],
+ ['anae','Anästhesie','sel',[['Allgemeinanästhesie','Allgemeinanästhesie'],['Intubationsnarkose','Intubationsnarkose'],['Parabulbäranästhesie','Parabulbäranästhesie'],['Retrobulbäranästhesie','Retrobulbäranästhesie'],['Tropfanästhesie','Tropfanästhesie']]],
+ ['ds','Datum Kassenschreiben','date'],
+ ['dst','Datum unserer Stellungnahme (bei Widerspruch)','date'],
+ ['unter','Unterzeichnung','ext']
+];
+
+const G={f:{Nom:'Die Patientin',nom:'die Patientin',dat:'der Patientin',datA:'der',nD:'Patientin',gen:'der Patientin',Er:'Sie',er:'sie',rel:'die',Partner:'Der Ehemann der Patientin'},
+         m:{Nom:'Der Patient',nom:'der Patient',dat:'dem Patienten',datA:'dem',nD:'Patienten',gen:'des Patienten',Er:'Er',er:'er',rel:'der',Partner:'Die Ehefrau des Patienten'}};
+
+const LIT={
+ bda:'BDA, DGAI, BDC: Vereinbarung zur Qualitätssicherung ambulante Anästhesie. Anästh Intensivmed 2005;46:36–37 und 2006;47:50–53.',
+ dgai:'DGAI, BDA: Überwachung nach Anästhesieverfahren. Empfehlung, abrufbar unter www.dgai.de.',
+ uls:'Ulsenheimer K: Haftungsrechtliche Probleme beim ambulanten Operieren. Anaesthesist 2012;61:156–162.',
+ hof:'Hofer A, Vescia F: Ambulante Anästhesie: Grenzen und Möglichkeiten. Anästhesiol Intensivmed Notfallmed Schmerzther 2017;52:666–678.',
+ heck:'Heck M, Fresenius M, Busch C: Klinikmanual Anästhesie. 2. Aufl. 2016, Kap. 33.4, S. 521.',
+ hem:'Hemping-Bovenkerk A, Möllmann M: Anästhesie für ambulante Eingriffe. Anästh Intensivmed 2014;55:228–244.',
+ aug:'Augustin AJ: Augenheilkunde. Springer 2001, Tab. 18.2a, S. 550.',
+ wipe:'Topouzis F et al.: Risk of sudden visual loss following filtration surgery in end-stage glaucoma. Am J Ophthalmol 2005;140:661–667. – Costa VP et al.: Loss of visual acuity after trabeculectomy. Ophthalmology 1993;100:599–612. – Aggarwal SP, Hendeles S: Risk of sudden visual loss following trabeculectomy in advanced primary open-angle glaucoma. Br J Ophthalmol 1986;70:97–99. – Lichter PR, Ravin JG: Risks of sudden visual loss after glaucoma surgery. Am J Ophthalmol 1974;78:1009–1013.',
+ sg:'SG Mainz, Urteil vom 24.09.2018, S 14 KR 337/15.'
+};
+
+/* Baustein: id, Gruppe, Titel, Felder, Text(s) -> [Absätze], Literatur(s), Tipp */
+const B=[
+{id:'A1',grp:'A',t:'Alleinstehend / keine häusliche Versorgung',
+ f:[['vers','Versorgungssituation','sel',[['allein','alleinstehend'],['niemand','lebt allein, keine Angehörigen verfügbar'],['krank','Ehepartner schwer erkrankt'],['dement','Ehepartner dement'],['onko','Ehepartner in onkologischer Behandlung']]],['lang','Langfassung mit Fachgesellschaften (für Widerspruch)','chk']],
+ x:s=>{const g=s.G,vs={allein:`${g.Nom} ist alleinstehend.`,niemand:`${g.Nom} lebt allein; Angehörige oder andere Personen, die die Versorgung hätten übernehmen können, stehen nicht zur Verfügung.`,krank:`${g.Partner} ist schwer erkrankt und nicht in der Lage, die Versorgung zu übernehmen.`,dement:`${g.Partner} ist dement und nicht in der Lage, die Versorgung zu übernehmen.`,onko:`${g.Partner} befindet sich in onkologischer Behandlung und kann die Versorgung nicht übernehmen.`};
+  const p=[`${vs[s.o('vers')]} Eine Überwachung in den ersten 24 Stunden nach der Narkose war im häuslichen Umfeld damit nicht gewährleistet, sodass der Eingriff nur unter stationären Bedingungen erfolgen konnte. Postoperativ wurde ${g.nom} im Rahmen der ärztlichen Visite und der nächtlichen Pflegeüberwachung kontrolliert; dies wäre ambulant nicht möglich gewesen.`];
+  if(s.c('lang'))p.push(`Die fehlende häusliche Versorgung ist ein zwingender Grund für die stationäre Durchführung. Der Arzt hat sich zum Schutz des Patienten an die Vorgaben der Fachgesellschaften zu halten. Diese setzen für einen ambulanten Eingriff übereinstimmend voraus, dass eine verantwortliche Person den Heimtransport übernimmt und den Patienten in den ersten 24 Stunden überwacht:`,
+   `– Die Vereinbarung zur Qualitätssicherung ambulante Anästhesie von BDA, DGAI und BDC verlangt, dass der Patient eine sachgerechte Versorgung in seinem Haushalt für die ersten 24 postoperativen Stunden organisieren kann.\n– Die Empfehlung von DGAI und BDA zur Überwachung nach Anästhesieverfahren verweist für die Entlassung nach Hause ausdrücklich auf diese Kriterien.\n– Ulsenheimer stellt klar, dass ohne Sicherstellung der postoperativen Betreuung die ambulante Durchführung kontraindiziert ist; die Entscheidung trifft der Operateur nach Gesundheitszustand, Art und Schwere des Eingriffs sowie sozialen Aspekten.\n– Hofer und Vescia fordern eine häusliche Betreuung mindestens bis zum Folgetag.`,
+   `Diese Voraussetzung war bei ${g.dat} nicht erfüllt. Ein ambulanter Eingriff war damit kontraindiziert.`);
+  return p},
+ lit:s=>s.c('lang')?['bda','dgai','uls','hof']:[],
+ tip:'Am stärksten zusammen mit A2, A3 oder A4. In der Akte: „lebt allein“ im Aufnahme- oder Prämedikationsbogen und der Grund für die Allgemeinanästhesie.'},
+{id:'A2',grp:'A',t:'Schwere Allgemeinerkrankung (ASA 3)',
+ f:[['vor','Vorerkrankungen','text','z. B. KHK mit Z. n. Stent, insulinpflichtiger Diabetes mellitus',1]],
+ x:s=>[`${s.G.Nom} leidet an schweren Allgemeinerkrankungen: ${s.v('vor','Vorerkrankungen')}. Die präoperative anästhesiologische Untersuchung führte zur Einstufung in ASA 3 (schwere Allgemeinerkrankung); dies ist im Narkoseprotokoll dokumentiert. Eine Einstufung höher als ASA 2 gilt in der anästhesiologischen Fachliteratur als Kontraindikation für eine ambulante Operation (Heck et al. 2016; Hemping-Bovenkerk und Möllmann 2014). Bereits deshalb konnte der Eingriff nur stationär durchgeführt werden.`],
+ lit:()=>['heck','hem'],tip:'ASA-Klasse im Narkoseprotokoll, Vorerkrankungen mit ICD im Aufnahmebefund.'},
+{id:'A3',grp:'A',t:'Funktionelle Einäugigkeit',
+ f:[['vis','Visus Partnerauge (bestkorrigiert)','text','z. B. 0,05'],['urs','Ursache','text','z. B. fortgeschrittene AMD'],['blind','Partnerauge im Sinne des Gesetzes blind','chk']],
+ x:s=>[`Operiert wurde das ${s.b('auge')} Auge. Am Partnerauge beträgt die bestkorrigierte Sehschärfe nur ${s.v('vis','Visus Partnerauge')}${s.r('urs')?' infolge '+s.r('urs'):''}${s.c('blind')?'; im Sinne des Gesetzes besteht dort Blindheit':''}. Es liegt damit eine funktionelle Einäugigkeit (Oculus unicus) vor. Mit dem Verband am operierten Auge war ${s.G.nom} bis zum Folgetag praktisch blind, nicht selbstständig versorgungsfähig und erheblich sturzgefährdet. Eine Komplikation am einzigen funktionsfähigen Auge kann zum vollständigen Sehverlust führen. Die funktionelle Einäugigkeit ist ein anerkannter Grund für eine stationäre Versorgung.`],
+ tip:'Bestkorrigierten Visus beider Augen und die Diagnose am Partnerauge dokumentieren.'},
+{id:'A4',grp:'A',t:'Keine Brille unter dem Verband',
+ f:[['sph','Sphäre Partnerauge (dpt)','num','z. B. -7'],['cyl','Zylinder (dpt, optional)','num','z. B. -1,5'],['vis','Visus ohne Korrektur','text','z. B. unter 0,05'],['gem','Visus ohne Korrektur wurde gemessen','chk']],
+ x:s=>{const n=x=>parseFloat(String(x).replace(',','.')),sp=n(s.r('sph')),cy=n(s.r('cyl')),fm=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(2).replace('.',',');
+  const refr=isNaN(sp)?M('Refraktion'):`${fm(sp)} dpt${isNaN(cy)||!cy?'':' / '+fm(cy)+' dpt cyl'}`;
+  const fern=!isNaN(sp)&&sp<=-1?`; scharfes Sehen ist nur bis zu einer Entfernung von etwa ${Math.round(100/Math.abs(sp))} cm möglich`:'';
+  return[`Nach dem Eingriff trägt ${s.G.nom} für 24 Stunden einen Verband am operierten Auge. Eine Brille kann in dieser Zeit nicht getragen werden, da sie auf den Verband drücken und die cornealen Zugänge eröffnen könnte, mit dem Risiko einer Endophthalmitis. Am nicht operierten Auge besteht eine Refraktionsanomalie von ${refr}. Ohne Korrektur ergibt sich dort ein Visus von ${s.v('vis','Visus ohne Korrektur')}${s.c('gem')?' (gemessen)':' (Schätztabelle nach Augustin 2001)'}${fern}. ${s.G.Nom} sah damit auf dem operierten Auge nichts und auf dem Partnerauge nur hochgradig eingeschränkt. Es lag eine hochgradige Sehbehinderung vor; eine ambulante Durchführung war nicht möglich.`]},
+ lit:s=>s.c('gem')?[]:['aug'],tip:'Den unkorrigierten Visus präoperativ messen und eintragen; eine Schätzung kann der MD angreifen. Fernpunkt wird aus der Sphäre berechnet.'},
+{id:'A5',grp:'A',t:'Hochrisiko-Eingriff',
+ f:[['zon','Zonulainsuffizienz / Phakodonesis','chk'],['zonu','Ursache Zonulaschwäche','text','z. B. nach Contusio bulbi'],['hart','Harter Linsenkern','chk'],['vor','Vitreoretinal voroperiert / Z. n. Ablatio','chk'],['pup','Enge, atonische Pupille','chk'],['zwei','Zweites Auge nach erschwertem Verlauf am ersten','chk']],
+ x:s=>{const r=[];if(s.c('zon'))r.push(`Es besteht eine Zonulainsuffizienz mit Phakodonesis${s.r('zonu')?' '+s.r('zonu'):''}; damit ist das Risiko eines Linsenabsturzes und eines Glaskörperprolapses mit nachfolgender Netzhautablösung deutlich erhöht.`);
+  if(s.c('hart'))r.push('Bei hartem Linsenkern war eine hohe Phakoenergie erforderlich; das Risiko undichter Parazentesen und Tunnel und damit von Infektion und Augendruckanstieg ist stark erhöht. Der OP-Bericht dokumentiert den erschwerten Verlauf.');
+  if(s.c('vor'))r.push('Das Auge ist nach Netzhautablösung vitreoretinal voroperiert, was ein stark erhöhtes Operationsrisiko darstellt.');
+  if(s.c('pup'))r.push('Bei enger, atonischer Pupille ist der Eingriff technisch erschwert und das Komplikationsrisiko erhöht.');
+  if(!r.length)r.push(M('Risikofaktor ankreuzen'));
+  const p=[`Bei dem Eingriff handelte es sich um einen Hochrisiko-Eingriff. ${r.join(' ')} Die Risikokonstellation war vor dem Eingriff bekannt und erforderte eine anschließende stationäre Überwachung.`];
+  if(s.c('zwei'))p.push('Da sich am zuerst operierten Auge ein erschwerter Verlauf gezeigt hat und am Partnerauge von einem gleich hohen Risiko auszugehen war, erfolgte auch dieser Eingriff stationär.');return p},
+ tip:'Risikofaktoren präoperativ im Befund benennen. Der MD wertet nur, was vor dem Eingriff bekannt war.'},
+{id:'A6',grp:'A',t:'Antikoagulation',
+ f:[['wirk','Wirkstoff','text','z. B. Phenprocoumon'],['ind','Indikation','text','z. B. Vorhofflimmern'],['ris','Blutungsrisiko','sel',[['retro','retrobulbäre Blutung (Leitungsanästhesie)'],['exp','expulsive / suprachoroidale Blutung'],['gk','Glaskörper- / Vorderkammerblutung'],['lid','Nachblutung im OP-Gebiet']]]],
+ x:s=>{const rs={retro:'eine retrobulbäre Blutung nach Leitungsanästhesie mit der Gefahr eines Orbitakompartmentsyndroms',exp:'eine expulsive bzw. suprachoroidale Blutung',gk:'eine postoperative Glaskörper- oder Vorderkammerblutung',lid:'eine Nachblutung im Operationsgebiet'};
+  return[`${s.G.Nom} steht unter dauerhafter Antikoagulation bzw. Thrombozytenaggregationshemmung mit ${s.v('wirk','Wirkstoff')} wegen ${s.v('ind','Indikation')}. Ein Absetzen war wegen des hohen thromboembolischen Risikos nicht vertretbar. Damit bestand ein deutlich erhöhtes Risiko für ${rs[s.o('ris')]}. Diese Komplikationen treten typischerweise in den ersten Stunden nach dem Eingriff auf und erfordern eine sofortige Diagnostik und Intervention, um einen irreversiblen Sehverlust zu verhindern. Eine ärztliche Überwachung mit unmittelbarer Interventionsbereitschaft war ambulant nicht gewährleistet.`]},
+ tip:'Wirkstoff, Dosis, Gerinnungswerte und die Abwägung zum Weiterführen dokumentieren.'},
+{id:'A7',grp:'A',t:'Anaphylaxie / hypertensive Krise',
+ f:[['zuw','Zugewiesen von','text','des niedergelassenen Augenarztes'],['rr','Hypertensive Entgleisung (mmHg)','text','z. B. 225/115'],['n','Anzahl Blutdruckkontrollen','num']],
+ x:s=>[`Die stationäre Aufnahme erfolgte auf Zuweisung ${s.r('zuw')||'des niedergelassenen Augenarztes'}, der wegen eines ausgeprägten Allergieprofils um stationäre Versorgung bat; bei vorangegangenen Operationen war es bereits zu einem anaphylaktischen Schock gekommen.${s.r('rr')?` Zudem zeigte sich perioperativ eine hypertensive Entgleisung mit ${s.r('rr')} mmHg${s.r('n')?`; es erfolgten ${s.r('n')} dokumentierte Blutdruckkontrollen`:''}.`:''} Diese Überwachung wäre ambulant nicht möglich gewesen. Die Beobachtung ist bei bereits erlebten lebensbedrohlichen perioperativen Komplikationen medizinisch geboten.`],
+ tip:'Schreiben des Zuweisers beilegen.'},
+{id:'A8',grp:'A',t:'Schieloperation',
+ f:[['bef','Befund','text','Doppelbildern und Verlust des räumlichen Sehens'],['tech','Operation','text','z. B. Rücklagerung des M. rectus medialis',1],['kompl','Tatsächliche Komplikation (optional)','text','z. B. Schwindel und eine Nachblutung']],
+ x:s=>[`Es war eine komplizierte Augenmuskeloperation zur Beseitigung einer Fehlstellung mit ${s.r('bef')||'Doppelbildern und Verlust des räumlichen Sehens'} erforderlich (${s.v('tech','Operation')}), durchgeführt in Intubationsnarkose. Gefahrenpunkt ist der okulokardiale Reflex, der eine plötzliche Bradykardie auslösen kann und ein perioperatives kardiales Monitoring erfordert. Postoperativ kann es zudem zu Erbrechen mit Aspirationsgefahr und zu anhaltenden Schmerzen kommen. Dies machte den stationären Aufenthalt bis zum ersten postoperativen Tag erforderlich.${s.r('kompl')?` Tatsächlich traten postoperativ ${s.r('kompl')} auf.`:''}`]},
+{id:'A9',grp:'A',t:'Lid- oder Bindehauttumor',
+ f:[['ss','Exzision mit Schnellschnitt / Nachresektion','chk'],['pl','Plastische Deckung / Stieldurchtrennung','chk'],['tr','Transplantat','text','z. B. gestieltem Tarsokonjunktivallappen'],['ua','Unklare Ausdehnung (Orbita, Liquorraum)','chk'],['gr','Tumorgröße','text','z. B. 2 cm']],
+ x:s=>{const p=[];if(s.c('ss'))p.push('Der Tumor wurde entfernt und zur Schnelleinbettung an die Pathologie gegeben. Der Befund liegt am Folgetag vor; bei Bedarf wird sofort nachreseziert, gegebenenfalls mehrfach, bis der Defekt plastisch gedeckt werden kann. Dieses Vorgehen lässt sich nur stationär umsetzen.');
+  if(s.c('pl'))p.push(`Die Rekonstruktion mit ${s.v('tr','Transplantat')} erfolgte in Allgemeinanästhesie. Nach Durchtrennung des Gefäßstiels besteht ein relevantes Nachblutungsrisiko; eine nächtliche Überwachung ist laut Pflegedokumentation erfolgt.`);
+  if(s.c('ua'))p.push(`Bei einem Tumor von ${s.v('gr','Größe')} Durchmesser war präoperativ nicht absehbar, ob eine Ausdehnung in die Orbita oder eine Verbindung zum Liquorraum besteht. Der Eingriff musste daher stationär erfolgen.`);
+  return p.length?p:[M('Variante ankreuzen')]}},
+{id:'A10',grp:'A',t:'Dakryozystorhinostomie',
+ f:[['beg','Begleiterkrankung (optional)','text','z. B. arteriellem Hypertonus'],['all','Alleinstehend','chk'],['tag','Überwacht bis','sel',[['zweiten','2. postoperativen Tag'],['ersten','1. postoperativen Tag']]]],
+ x:s=>[`Bei der Dakryozystorhinostomie wird der Knochen zum Nasen-Rachen-Raum eröffnet. Es besteht das Risiko einer Nachblutung, die über eine Aspiration lebensgefährlich werden kann. Bei ${s.G.dat}${s.c('all')?`, ${s.G.rel} alleinstehend ist,`:''}${s.r('beg')?' mit '+s.r('beg'):''} war eine Überwachung bis zum ${s.o('tag')} postoperativen Tag erforderlich, bis stabile Verhältnisse vorlagen.`]},
+{id:'A11',grp:'A',t:'Eingeschränkte Kommunikation',
+ f:[['gr','Grund','sel',[['eine geistige Behinderung','geistige Behinderung'],['eine Demenz','Demenz'],['eine Sprachbarriere ohne verfügbare Begleitperson','Sprachbarriere'],['eine hochgradige Schwerhörigkeit','Schwerhörigkeit']]]],
+ x:s=>[`Bei ${s.G.dat} liegt ${s.o('gr')} vor. ${s.G.Er} ist nur eingeschränkt in der Lage, Beschwerden zu äußern und im Notfall auf sich aufmerksam zu machen. Die fehlende Kommunikationsmöglichkeit bei postoperativen Komplikationen ist ein anerkannter Grund für eine stationäre Durchführung (Ulsenheimer 2012).`],
+ lit:()=>['uls']},
+{id:'A12',grp:'A',t:'Zuweisung durch Niedergelassene',
+ f:[['zuw','Zugewiesen von','text','dem niedergelassenen Augenarzt'],['beg','Begründung des Zuweisers (optional)','text','z. B. alleinstehend, Carotisstenose'],['dat','Datum Zuweisungsschreiben','date']],
+ x:s=>[`${s.G.Nom} wurde uns von ${s.r('zuw')||'dem niedergelassenen Augenarzt'}, also dem Repräsentanten der ambulanten Versorgung, ausdrücklich zur stationären Behandlung zugewiesen${s.r('beg')?' mit der Begründung: '+s.r('beg'):''}${s.r('dat')?` (Schreiben vom ${s.r('dat')}, in der Anlage)`:''}.`],
+ tip:'Nur zusätzlich zu einem medizinischen Baustein verwenden.'},
+{id:'A13',grp:'A',t:'Niedergelassener Operateur lehnt ambulante OP ab',
+ f:[['zuw','Zugewiesen von','text','einem ambulanten operativen Zentrum',1],['gr','Grund des Operateurs','text','der zahlreichen allgemeinen und okulären Erkrankungen',1],['dat','Datum Zuweisungsschreiben (optional)','date']],
+ x:s=>[`${s.G.Nom} wurde uns von ${s.r('zuw')||'einem niedergelassenen augenärztlichen Operateur'} zur Operation zugewiesen. Der zuweisende Operateur, der Eingriffe dieser Art selbst ambulant durchführt, lehnte die ambulante Durchführung im vorliegenden Fall ab, da ihm das Risiko wegen ${s.v('gr','Grund des Operateurs')} zu hoch war${s.r('dat')?` (Schreiben vom ${s.r('dat')}, in der Anlage)`:''}. Damit hat gerade der Vertreter der ambulanten Versorgung, der den Eingriff selbst ambulant hätte erbringen können, die ambulante Operation bei ${s.G.dat} als nicht vertretbar eingeschätzt. Die stationäre Durchführung war daher geboten.`],
+ tip:'Zuweisungsschreiben mit der Begründung des Operateurs beilegen. Am stärksten zusammen mit A2 oder A5.'},
+
+{id:'B1',grp:'B',t:'Vorderkammerblutung',
+ f:[['ed','Datum Akteneintrag','date'],['ein','Akteneintrag','text','Sanguis am Endothel'],['gl','Fortgeschrittener Glaukomschaden','chk'],['cdr','CDR (optional)','text','z. B. 0,9'],['tag','Aufenthalt bis','sel',[['zweiten','2. postoperativen Tag'],['dritten','3. postoperativen Tag']]],['n','Anzahl Druckkontrollen','num'],['ko','Kasse verweist auf komplikationslosen Verlauf','chk']],
+ x:s=>{const p=[`Nach der Operation zeigte sich eine Blutung in die vordere Augenkammer (Akteneintrag${s.r('ed')?' vom '+s.r('ed'):''}: „${s.r('ein')||'Sanguis am Endothel'}“). Eine Vorderkammerblutung kann zu einem Anstieg des Augeninnendrucks führen; eine engmaschige Druckkontrolle ist dann notwendig. Eine Blutung in die Vorderkammer gleich welcher Genese ist bereits für sich ein Grund für eine stationäre Behandlung. Das gilt unabhängig davon, ob das Hyphäma im Verlauf stabil bleibt, denn maßgeblich ist das Risiko zum Zeitpunkt der Entscheidung.${s.c('gl')?` Zusätzlich liegt eine fortgeschrittene glaukomatöse Optikusschädigung vor${s.r('cdr')?' (CDR '+s.r('cdr')+')':''}, sodass bereits ein mäßiger Druckanstieg zur Erblindung führen kann.`:''} Der Aufenthalt wurde daher bis zum ${s.o('tag')} postoperativen Tag fortgesetzt${s.r('n')?`; es erfolgten ${s.r('n')} Augendruckkontrollen`:''}.`];
+  if(s.c('ko'))p.push('Dass es letztlich nicht zu einem Druckanstieg kam und der Arztbrief den Verlauf als komplikationslos beschreibt, ändert nichts an der Notwendigkeit der Überwachung zum damaligen Zeitpunkt.');return p}},
+{id:'B2',grp:'B',t:'Postoperative Hypotonie',
+ f:[['m','IOD 1. Tag morgens (mmHg)','num'],['n','IOD 1. Tag nachmittags (optional)','num'],['p','IOD präoperativ (optional)','num'],['u','Ursache','sel',[['eine Überfiltration','Überfiltration'],['eine Wundleckage an den Sklerotomien nach Vitrektomie','Leckage nach Vitrektomie'],['eine Wundleckage nach Kataraktoperation','Leckage nach Katarakt-OP']]],['vit','Mehrfach vitrektomiertes Auge','chk'],['pa','Hypotonieneigung am Partnerauge bekannt','chk'],['tag','Entlassung am','sel',[['zweiten','2. postoperativen Tag'],['dritten','3. postoperativen Tag']]],['e','IOD bei Entlassung (optional)','num']],
+ x:s=>[`Am ersten postoperativen Tag lag der Augeninnendruck bei ${s.v('m','IOD')} mmHg${s.r('n')?' morgens und '+s.r('n')+' mmHg nachmittags':''}${s.r('p')?', nach präoperativ '+s.r('p')+' mmHg':''}. Ursache war ${s.o('u')}. Ein rascher, starker Druckabfall auf hypotone Werte kann eine Aderhautamotio oder eine choroidale bzw. expulsive Blutung auslösen, die zur Erblindung führen kann; bei Undichtigkeit besteht zusätzlich die Gefahr einer Endophthalmitis.${s.c('vit')?' Nach mehrfacher Vitrektomie ist das Risiko einer expulsiven Blutung zusätzlich erhöht.':''}${s.c('pa')?' Am Partnerauge war nach gleichem Eingriff bereits eine Neigung zur postoperativen Hypotonie dokumentiert.':''} Die Entlassung erfolgte daher erst am ${s.o('tag')} postoperativen Tag${s.r('e')?' bei stabilen Druckwerten von '+s.r('e')+' mmHg':''}.`]},
+{id:'B3',grp:'B',t:'Postoperativer Druckanstieg',
+ f:[['iod','IOD postoperativ (mmHg)','num'],['u','Ursache','sel',[['','keine Angabe'],['Rückstände des Viskoelastikums nach Stentimplantation','Viskoelastikum'],['ein Versagen des Sickerkissens','Sickerkissenversagen'],['eine Vorderkammerblutung','Vorderkammerblutung'],['ein steroidinduzierter Druckanstieg','Steroidresponse']]],['sch','Sehnervschaden (%; optional)','num','z. B. 90'],['th','Therapie','text','eine drucksenkende Therapie'],['n','Anzahl Druckmessungen','num'],['ac','Präoperativ Acetazolamid','chk']],
+ x:s=>{const p=[`Postoperativ lag der Augeninnendruck bei ${s.v('iod','IOD')} mmHg${s.o('u')?'; Ursache war '+s.o('u'):''}. Bei ${s.r('sch')?`bereits zu etwa ${s.r('sch')} % geschädigtem Sehnerv`:'bereits geschädigtem Sehnerv'} mit Gesichtsfeldausfällen kann schon ein geringer Druckanstieg zur Erblindung führen. In fortgeschrittenen Glaukomstadien ist zudem ein perioperativer Sehverlust („wipe-out“) beschrieben (Topouzis et al. 2005; Costa et al. 1993; Aggarwal und Hendeles 1986; Lichter und Ravin 1974). Es wurde ${s.r('th')||'eine drucksenkende Therapie'} eingeleitet${s.r('n')?` und mit ${s.r('n')} Augendruckmessungen kontrolliert`:''}. Eine Entlassung vor Stabilisierung wäre medizinisch nicht vertretbar gewesen.`];
+  if(s.c('ac'))p.push(`Präoperativ erhielt ${s.G.nom} systemisch Acetazolamid, dessen drucksenkende Wirkung nach dem Absetzen nachwirkt. Der postoperativ gemessene Druck war daher als vorläufig anzusehen; ein Anstieg mit nachlassender Wirkung musste ausgeschlossen werden.`);return p},
+ lit:()=>['wipe']},
+{id:'B4',grp:'B',t:'Gas-, Luft- oder Silikonöltamponade',
+ f:[['tp','Tamponade','sel',[['SF6','SF6'],['C2F6','C2F6'],['C3F8','C3F8'],['Luft','Luft'],['Silikonöl','Silikonöl']]],['sz','Starke Schmerzen am Folgetag','chk'],['vk','Silikonöl in der Vorderkammer','chk'],['ks','Kopfschmerzen','chk']],
+ x:s=>{const t=s.o('tp'),p=[`Am Ende der Operation wurde ${t==='Luft'?'Luft':t} als Glaskörpertamponade eingegeben.`];
+  if(t==='Silikonöl'){p[0]+=' Ein starker Anstieg des Augeninnendrucks ist eine der Hauptkomplikationen der Silikonölchirurgie; die Druckmessung ist am silikonölgefüllten Auge mit herkömmlichen Instrumenten nicht verlässlich.'+(s.c('sz')?` ${s.G.Nom} äußerte am Morgen nach der Operation und im Tagesverlauf starke Schmerzen, die auch auf eine beginnende Endophthalmitis hinweisen können.`:'')+(s.c('vk')?' Zudem war Silikonöl in die Vorderkammer übergetreten, mit der Gefahr einer Hornhautschädigung und eines unkontrollierten Druckanstiegs.':'')+' Diese Komplikationen können zur Erblindung führen; weitere Kontrollen waren erforderlich und eine Entlassung am ersten postoperativen Tag nicht möglich.'}
+  else p[0]+=` ${t==='Luft'?'Eine intraokulare Lufttamponade':'Ein expandierendes Gas'} kann zu einer unkontrollierten Drucksteigerung mit Erblindungsgefahr führen. Ein normaler Druck bei der ersten Messung oder am ersten postoperativen Tag schließt das nicht aus, da die Zugänge zum Auge zu diesem Zeitpunkt noch nicht vollständig verschlossen sind und einen Anstieg kaschieren können. Daher wurde der Augendruck mehrmals täglich kontrolliert.`;
+  if(s.c('ks'))p.push(`${s.G.Nom} litt postoperativ unter Kopfschmerzen, einem Warnsymptom für einen Druckanstieg nach Vitrektomie; weitere Druckkontrollen waren erforderlich.`);return p}},
+{id:'B5',grp:'B',t:'Intraokulare Entzündung',
+ f:[['bef','Befund','text','Endothelpräzipitaten'],['gl','Glaukom (Steroidresponse kontrollieren)','chk']],
+ x:s=>[`Postoperativ zeigte sich ein intraokularer Reizzustand mit ${s.r('bef')||'Endothelpräzipitaten'}. Es wurde eine lokale Steroidtherapie mit stündlicher Applikation angesetzt${s.c('gl')?'; bei bestehendem Glaukom musste dabei ein steroidinduzierter Druckanstieg kontrolliert werden':''}. Unter stationärer Therapie zeigte sich ein rückläufiger Befund. Eine stündliche Tropfgabe mit Verlaufskontrolle ist ambulant nicht sicherzustellen.`]},
+{id:'B6',grp:'B',t:'Zweitägiges Tensio-Profil',
+ f:[['z','Ziel','sel',[['op','Indikation für / gegen Glaukom-OP'],['ein','Einstellung zur Vermeidung einer OP']]],['mi','Schwankung von (mmHg)','num'],['ma','bis (mmHg)','num']],
+ x:s=>[`Es wurde ein stationäres Augendruckprofil mit nächtlicher und morgendlicher Liegendmessung durchgeführt. Ziel war ${s.o('z')==='op'?'die sorgfältige Indikationsstellung für oder gegen eine drucksenkende Operation, die bei fortgeschrittenem Sehnervenschaden mit einem erheblichen Erblindungsrisiko verbunden ist':'die Einstellung auf normotone Druckwerte zur Vermeidung einer risikoreichen Operation'}.${s.r('mi')&&s.r('ma')?` Bereits am ersten Tag zeigten sich Schwankungen zwischen ${s.r('mi')} und ${s.r('ma')} mmHg, sodass ein zweiter Messtag erforderlich war.`:''} Nächtliche Messungen sind ambulant oder poststationär nicht möglich. Die Notwendigkeit eines zweitägigen Profils im Einzelfall hat das Sozialgericht Mainz bestätigt (Urteil vom 24.09.2018, S 14 KR 337/15).`],
+ lit:()=>['sg']},
+{id:'B7',grp:'B',t:'Schmerzhafte Erosio corneae',
+ f:[['d','Datum Akteneintrag','date'],['th','Therapie','text','z. B. Verbandkontaktlinse und antibiotische Salbe']],
+ x:s=>[`Postoperativ lag eine schmerzhafte Erosio corneae vor (Akteneintrag${s.r('d')?' vom '+s.r('d'):''}), die ${s.r('th')?'eine Behandlung mit '+s.r('th'):'eine Behandlung'} und eine Kontrolle auf Infektion am frisch operierten Auge erforderte. Eine Entlassung am ersten postoperativen Tag war daher nicht möglich.`],
+ tip:'Stärker mit Größe der Erosio und Schmerzintensität.'},
+
+{id:'C1',grp:'C',t:'Antwort auf Standardschreiben',f:[],
+ x:s=>[`Das Schreiben${s.b('ds')?' vom '+s.b('ds'):''} enthält keine neuen Aspekte. Es geht weder auf unsere Stellungnahme${s.b('dst')?' vom '+s.b('dst'):''} noch auf die individuelle Situation ${s.G.gen} ein. Medizinische Gründe, die der stationären Behandlung widersprechen, werden nicht benannt. Wir halten an unserer Stellungnahme fest und fassen die Begründung nochmals zusammen.`]},
+{id:'C2',grp:'C',t:'Falsche Tatsachenbehauptung richtigstellen',
+ f:[['beh','Behauptung der Kasse','text','z. B. das nicht operierte Auge sei normalsichtig gewesen',1],['ri','Richtig ist','text','z. B. betrug der Visus 0,32 mit Korrektur bei −13 dpt',1],['bel','Beleg in der Akte (optional)','text','z. B. Aufnahmebefund vom 12.06.2026']],
+ x:s=>[`Im Schreiben wird angeführt, dass ${s.v('beh','Behauptung')}. Das trifft nicht zu. Tatsächlich ${s.v('ri','Richtigstellung')}${s.r('bel')?' ('+s.r('bel')+')':''}.`]},
+{id:'C3',grp:'C',t:'Nachweis der Überwachung',
+ f:[['arzt','Ärztliche Kontakte','text','Morgenvisite um 7:30 Uhr, perioperativ und Nachmittagsvisite um 16:15 Uhr',1],['pfl','Pflegerische Kontrollen','text','um 11:30, 19:00 und 6:00 Uhr',1]],
+ x:s=>[`Am Operationstag fanden folgende ärztliche Kontakte statt: ${s.v('arzt','ärztliche Kontakte')}. Zusätzlich erfolgten pflegerische Kontrollen ${s.v('pfl','Pflegekontrollen')} sowie die prä-, intra- und postoperative Überwachung laut Anästhesiedokumentation. Diese Kontrollen wären ambulant nicht durchführbar gewesen.`]}
+];
+const GRP={A:'A · Warum stationär operiert',B:'B · Warum länger geblieben',C:'C · Für Widersprüche'};
+
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const MON=['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'];
+function dateSel(k,val){
+ const[y='',m='',d='']=String(val||'').split('-'),Y=new Date().getFullYear();
+ const o=(v,l,c)=>`<option value="${v}"${v===c?' selected':''}>${l}</option>`;
+ const days=o('','Tag',d)+Array.from({length:31},(_,i)=>{const v=String(i+1).padStart(2,'0');return o(v,i+1+'.',d)}).join('');
+ const mons=o('','Monat',m)+MON.map((n,i)=>o(String(i+1).padStart(2,'0'),n,m)).join('');
+ const yrs=o('','Jahr',y)+Array.from({length:13},(_,i)=>{const v=String(Y+1-i);return o(v,v,y)}).join('');
+ return`<span class="dsel" data-dk="${k}"><select data-dp="d" aria-label="Tag">${days}</select><select data-dp="m" aria-label="Monat">${mons}</select><select data-dp="y" aria-label="Jahr">${yrs}</select></span>`;
+}
+document.addEventListener('change',e=>{
+ const s=e.target.closest('[data-dp]');if(!s)return;
+ const g=s.closest('.dsel'),k=g.dataset.dk,q=x=>g.querySelector(`[data-dp=${x}]`);
+ let y=q('y').value,m=q('m').value,d=q('d').value;
+ if(y&&m&&d){const max=new Date(+y,+m,0).getDate();if(+d>max){d=String(max).padStart(2,'0');q('d').value=d}}
+ const v=`${y}-${m}-${d}`;
+ if(k.startsWith('base.'))S.base[k.slice(5)]=v;else S.v[k]=v;
+ render();
+});
+function field(k,d,val){
+ const[,l,t,o,ph,w]=d;
+ if(t==='chk')return`<label class="chk"><input type="checkbox" data-k="${k}"${val?' checked':''}> ${esc(l)}</label>`;
+ let inp;
+ if(t==='sel')inp=`<select data-k="${k}">${o.map(([v,x])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+ else if(t==='date')inp=dateSel(k,val);
+ else inp=`<input type="text" ${t==='num'?'inputmode="decimal" ':''}data-k="${k}" value="${esc(val||'')}" placeholder="${esc((t==='sel'?'':o)||ph||'')}" autocomplete="off">`;
+ return`<label class="f${(t==='text'&&(ph===1||w===1||o&&ph===1))?' w':''}">${esc(l)}${inp}</label>`;
+}
+function wide(d){return d[2]==='text'&&(d[4]===1||d[5]===1)}
+
+function drawSeg(){
+ $('segArt').innerHTML=[['erst','Erststellungnahme'],['wid','Widerspruch']].map(([v,l])=>`<button type="button" data-art="${v}" aria-pressed="${S.art===v}">${l}</button>`).join('');
+ $('segKT').innerHTML=[['gkv','Gesetzlich (GKV)'],['pkv','Privat (PKV)']].map(([v,l])=>`<button type="button" data-kt="${v}" aria-pressed="${S.kt===v}">${l}</button>`).join('');
+}
+function extField(key){
+ const c=EXT[key],cur=S.base[key]??'',list=extList(key),isCustom=EXTC[key].includes(cur)&&!c.defs.includes(cur);
+ const opts=list.concat(cur&&!list.includes(cur)?[cur]:[]).map(x=>`<option value="${esc(x)}"${x===cur?' selected':''}>${esc(x)}</option>`).join('');
+ return`<label class="f${c.wide?' w':''}">${esc(c.label)}<select data-k="base.${key}">${opts}${c.none?`<option value=""${cur===''?' selected':''}>${esc(c.none)}</option>`:''}<option value="__add">Weitere hinzufügen …</option></select></label>
+ <div class="f w" id="x-${key}-row" hidden><span>${esc(c.newLabel)}</span><div class="row"><input type="text" id="x-${key}-new" placeholder="${esc(c.ph)}" autocomplete="off" style="flex:1 1 220px"><button type="button" class="mini" data-xact="ok" data-xkey="${key}">Hinzufügen</button><button type="button" class="mini" data-xact="no" data-xkey="${key}">Abbrechen</button></div></div>
+ ${isCustom?`<div class="f w"><button type="button" class="mini" data-xact="del" data-xkey="${key}" style="align-self:start">„${esc(cur)}“ aus der Liste entfernen</button></div>`:''}`;
+}
+function drawBase(){
+ $('base').innerHTML=BASE.map(d=>{if(d[2]==='ext')return extField(d[0]);
+  if(d[2]==='gseg')return`<div class="f" style="grid-column:auto"><span>Geschlecht</span><div class="seg" style="margin:0">${[['m','Patient'],['f','Patientin']].map(([v,l])=>`<button type="button" data-gen="${v}" aria-pressed="${S.base.g===v}" style="flex:1;font-size:16px">${l}</button>`).join('')}</div></div>`;
+  if(d[0]==='phako'&&/^eine Phakoemulsifikation/.test(S.base.eingriff||''))return`<label class="chk" style="color:var(--mute)"><input type="checkbox" disabled> mit Phakoemulsifikation und Implantation einer Hinterkammerlinse (bei diesem Eingriff bereits enthalten)</label>`;const h=field('base.'+d[0],[d[0],d[1],d[2],d[3],d[4]],S.base[d[0]]);return d[4]===1?h.replace('class="f"','class="f w"'):h}).join('');
+}
+function drawList(){
+ let h='',last='';
+ for(const b of B){
+  if(b.grp!==last){h+=`<div class="grp">${GRP[b.grp]}</div>`;last=b.grp}
+  const on=!!S.sel[b.id];
+  h+=`<div class="bs${on?' on':''}"><label><input type="checkbox" data-sel="${b.id}"${on?' checked':''}><span class="id">${b.id}</span><span>${esc(b.t)}</span></label>`;
+  if(on&&(b.f.length||b.tip)){
+   h+=`<div class="body"><div class="grid">${b.f.map(d=>{const k=b.id+'.'+d[0];let v=S.v[k];if(v===undefined&&d[2]==='sel')v=S.v[k]=d[3][0][0];const x=field(k,d,v);return wide(d)?x.replace('class="f"','class="f w"'):x}).join('')}</div>${b.tip?`<p class="tip">${esc(b.tip)}</p>`:''}</div>`;
+  }
+  h+='</div>';
+ }
+ $('list').innerHTML=h;
+}
+
+const deDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);return m?`${m[3]}.${m[2]}.${m[1]}`:/^\d*-\d*-\d*$/.test(v)?'':v};
+function compose(){
+ const g=G[S.base.g]||G.f,r0=k=>deDate(String(S.base[k]||'').trim());
+ const mk=id=>({G:g,b:k=>r0(k),r:k=>deDate((S.v[id+'.'+k]||'').trim()),v(k,l){return this.r(k)||M(l)},c:k=>!!S.v[id+'.'+k],o:k=>S.v[id+'.'+k]??''});
+ const out=[],lit=new Set();
+ const ds=r0('ds');
+ out.push(`Vielen Dank für Ihr Schreiben${ds?' vom '+ds:''}. Wir nehmen wie folgt Stellung:`);
+ const sel=B.filter(b=>S.sel[b.id]);
+ const run=b=>{const s=mk(b.id);(b.lit?b.lit(s):[]).forEach(x=>lit.add(x));return b.x(s)};
+ for(const b of sel.filter(b=>b.id==='C1'||b.id==='C2'))out.push(...run(b));
+ const al=r0('alter'),pat=`${g.datA} ${al?al+'-jährigen ':''}${g.nD}`;
+ out.push(`Bei ${pat} wurde${r0('datumOP')?' am '+r0('datumOP'):''} am ${r0('auge')||'rechten'} Auge ${r0('eingriff')||M('Eingriff')}${S.base.phako&&!/^eine Phakoemulsifikation/.test(r0('eingriff'))?' mit Phakoemulsifikation und Implantation einer Hinterkammerlinse':''} in ${r0('anae')||'Allgemeinanästhesie'} durchgeführt.`);
+ const ab=sel.filter(b=>b.grp!=='C'),num=ab.length>1;
+ ab.forEach((b,i)=>{const p=run(b);if(num)p[0]=`${i+1}. ${p[0]}`;out.push(...p)});
+ if(!ab.length)out.push(M('Begründung auswählen'));
+ for(const b of sel.filter(b=>b.id==='C3'))out.push(...run(b));
+ {const hasA=ab.some(b=>b.grp==='A'),hasB=ab.some(b=>b.grp==='B');
+ if(hasA||!hasB)out.push(S.kt==='gkv'?'Damit lagen fallindividuelle Gründe im Sinne von § 8 Abs. 3 AOP-Vertrag vor, die eine sichere Versorgung im häuslichen Umfeld ausschlossen und bei ambulanter Durchführung den Behandlungserfolg gefährdet hätten. Die stationäre Behandlung war medizinisch notwendig.'+(hasB?' Auch die Dauer des Aufenthalts war aus den genannten Gründen medizinisch notwendig.':''):'Die stationäre Behandlung war nach den objektiven medizinischen Befunden zum Zeitpunkt der Behandlung vertretbar und damit medizinisch notwendig im Sinne von § 192 Abs. 1 VVG.'+(hasB?' Das gilt auch für die Dauer des Aufenthalts.':''));
+ else out.push(S.kt==='gkv'?'Eine frühere Entlassung hätte den Behandlungserfolg gefährdet. Die Fortsetzung der stationären Behandlung bis zum Entlassungstag war daher medizinisch notwendig.':'Die Fortsetzung der stationären Behandlung bis zum Entlassungstag war nach den objektiven medizinischen Befunden zum Zeitpunkt der Behandlung vertretbar und damit medizinisch notwendig im Sinne von § 192 Abs. 1 VVG.');}
+ out.push('Mit freundlichen Grüßen'+(r0('unter')?'\n\n'+r0('unter'):''));
+ const L=[...lit].map(k=>LIT[k]);
+ return{p:out,l:L};
+}
+function render(){
+ const man=S.manual!=null;
+ $('out').hidden=man;$('man').hidden=!man;$('manBar').hidden=!man;$('edit').hidden=man;
+ if(man){
+  const ta=$('man');if(ta.value!==S.manual)ta.value=S.manual;
+  const mi=(S.manual.match(/\[[^\]\n]+\]/g)||[]).length,s=(mi?`${mi} offen · `:'')+'von Hand bearbeitet';
+  $('st').textContent=s;$('st2').textContent=s;plain=S.manual;snap();return;
+ }
+ const{p,l}=compose();
+ const all=p.concat(l.length?['Literatur',...l]:[]).join('\n\n');
+ const miss=(all.match(/\u0001/g)||[]).length;
+ const html=t=>esc(t).replace(/\u0001(.*?)\u0002/g,'<mark>[$1]</mark>');
+ $('out').innerHTML=p.map(x=>`<p>${html(x)}</p>`).join('')+(l.length?`<p><strong>Literatur</strong></p>${l.map(x=>`<p class="lit">${html(x)}</p>`).join('')}`:'');
+ const st=miss?`${miss} ${miss===1?'Feld':'Felder'} offen`:'Vollständig';
+ $('st').textContent=st;$('st2').textContent=st;
+ plain=all.replace(/\u0001(.*?)\u0002/g,'[$1]');
+ snap();
+}
+let plain='';
+async function copy(e){
+ const btn=e.currentTarget,old=btn.textContent;
+ try{await navigator.clipboard.writeText(plain);btn.textContent='Kopiert'}
+ catch{const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Markiert – Strg+C'}
+ setTimeout(()=>btn.textContent=old,1800);
+}
+
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-art]'),k=e.target.closest('[data-kt]');
+ if(a){S.art=a.dataset.art;if(S.art==='wid'&&S.sel.A1&&S.v['A1.lang']===undefined)S.v['A1.lang']=true;drawSeg();drawList();render()}
+ if(k){S.kt=k.dataset.kt;drawSeg();render()}
+ const gn=e.target.closest('[data-gen]');if(gn){S.base.g=gn.dataset.gen;drawBase();render()}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.sel){S.sel[t.dataset.sel]=t.checked;if(t.dataset.sel==='A1'&&t.checked&&S.art==='wid'&&S.v['A1.lang']===undefined)S.v['A1.lang']=true;drawList();render();const n=document.querySelector(`[data-sel="${t.dataset.sel}"]`);n&&n.focus();return}
+ if(t.dataset.k)setVal(t);
+});
+document.addEventListener('input',e=>{if(e.target.dataset.k&&e.target.type!=='checkbox')setVal(e.target)});
+function setVal(t){
+ const k=t.dataset.k,v=t.type==='checkbox'?t.checked:t.value,xk=k.slice(5);
+ if(k.startsWith('base.')&&EXT[xk]){
+  if(v==='__add'){t.value=S.base[xk]??'';$('x-'+xk+'-row').hidden=false;$('x-'+xk+'-new').focus();return}
+  if(v===(S.base[xk]??''))return;
+  S.base[xk]=v;if(EXT[xk].last)LS.set(EXT[xk].last,v);drawBase();render();return;
+ }
+ if(k.startsWith('base.'))S.base[xk]=v;else S.v[k]=v;
+ render();
+}
+$('base').addEventListener('click',e=>{
+ const b=e.target.closest('[data-xact]');if(!b)return;
+ const key=b.dataset.xkey,c=EXT[key],act=b.dataset.xact;
+ if(act==='ok'){const inp=$('x-'+key+'-new'),n=inp.value.trim().replace(/\s+/g,' ');if(!n){inp.focus();return}
+  if(!extList(key).includes(n)){EXTC[key].push(n);LS.set(c.ls,EXTC[key])}
+  S.base[key]=n;if(c.last)LS.set(c.last,n);drawBase();render()}
+ if(act==='no')$('x-'+key+'-row').hidden=true;
+ if(act==='del'){const cur=S.base[key];EXTC[key]=EXTC[key].filter(x=>x!==cur);LS.set(c.ls,EXTC[key]);S.base[key]=c.defs[0];if(c.last)LS.set(c.last,S.base[key]);drawBase();render()}
+});
+$('base').addEventListener('keydown',e=>{const m=e.target.id.match(/^x-(\w+)-new$/);if(m&&e.key==='Enter'){e.preventDefault();e.target.closest('.row').querySelector('[data-xact=ok]').click()}});
+$('edit').addEventListener('click',()=>{S.manual=plain;render();const ta=$('man');ta.focus();ta.setSelectionRange(0,0);ta.scrollTop=0});
+$('man').addEventListener('input',()=>{S.manual=$('man').value;render()});
+$('manOff').addEventListener('click',()=>{const b=$('manOff');
+ if(b.dataset.sure){delete b.dataset.sure;b.textContent='Zurück zum automatischen Text';S.manual=null;render()}
+ else{b.dataset.sure=1;b.textContent='Handänderungen wirklich verwerfen?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Zurück zum automatischen Text'},3000)}});
+$('copy').addEventListener('click',copy);$('copy2').addEventListener('click',copy);
+function newCase(){Object.assign(S,{base:NEWBASE(),sel:{},v:{},edit:null,manual:null});drawAll();window.scrollTo({top:0})}
+$('reset').addEventListener('click',newCase);
+const dlg=$('dlg');$('help').addEventListener('click',()=>dlg.showModal());$('dlgX').addEventListener('click',()=>dlg.close());dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+/* Sammelmappe */
+const msg=t=>{$('msg').textContent=t};
+const openCount=item=>item.p.concat(item.l).join('').split('\u0001').length-1;
+function drawMappe(){
+ const n=S.mappe.length;
+ $('mc').textContent=n?`· ${n} ${n===1?'Fall':'Fälle'}`:'';
+ $('ml').innerHTML=S.mappe.map((it,i)=>{const o=openCount(it);return`<li${S.edit===i?' class="ed"':''}><span class="k">${i+1}. ${esc(it.k||'ohne Kennung')}</span><span class="m">${esc(it.ids.join(', ')||'–')}${o?` · <span class="warn">${o} offen</span>`:''}</span><button class="mini" type="button" data-ed="${i}">Bearbeiten</button><button class="mini" type="button" data-rm="${i}">Entfernen</button></li>`}).join('');
+ $('add').textContent=S.edit!=null?'In Mappe aktualisieren':'Zur Mappe, nächster Fall';
+ for(const id of['dl','cpall','clr'])$(id).disabled=!n;
+}
+$('add').addEventListener('click',()=>{
+ let{p,l}=compose();
+ if(S.manual!=null){p=S.manual.split(/\n{2,}/).map(x=>x.replace(/\[([^\]\n]+)\]/g,'\u0001$1\u0002'));l=[]}
+ const item={k:(S.base.kenn||'').trim(),p,l,ids:B.filter(b=>S.sel[b.id]).map(b=>b.id),st:JSON.parse(JSON.stringify({art:S.art,kt:S.kt,base:S.base,sel:S.sel,v:S.v,manual:S.manual}))};
+ const wasEdit=S.edit!=null;
+ if(wasEdit)S.mappe[S.edit]=item;else S.mappe.push(item);
+ newCase();
+ msg(wasEdit?'Fall aktualisiert.':`Fall ${S.mappe.length} in der Mappe. Nächster Fall ist bereit.`);
+});
+$('ml').addEventListener('click',e=>{
+ const ed=e.target.closest('[data-ed]'),rm=e.target.closest('[data-rm]');
+ if(ed){const i=+ed.dataset.ed,st=JSON.parse(JSON.stringify(S.mappe[i].st));Object.assign(S,{manual:null},st,{edit:i});drawAll();msg(`Fall ${i+1} geladen. Nach dem Ändern „In Mappe aktualisieren“ klicken.`);window.scrollTo({top:0})}
+ if(rm){const i=+rm.dataset.rm;S.mappe.splice(i,1);if(S.edit===i)S.edit=null;else if(S.edit>i)S.edit--;drawMappe();snap();msg('Fall entfernt.')}
+});
+$('clr').addEventListener('click',()=>{
+ const b=$('clr');
+ if(b.dataset.sure){S.mappe=[];S.edit=null;delete b.dataset.sure;b.textContent='Mappe leeren';drawMappe();snap();msg('Mappe geleert.')}
+ else{b.dataset.sure=1;b.textContent='Wirklich leeren?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Mappe leeren'},3000)}
+});
+
+const today=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return{iso:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`,de:`${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()}`}};
+const xe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function wRuns(t,o={}){
+ return String(t).split(/(\u0001.*?\u0002)/).filter(Boolean).map(seg=>{
+  const hl=seg.startsWith('\u0001'),txt=hl?'['+seg.slice(1,-1)+']':seg;
+  const rp=`<w:rPr>${o.b?'<w:b/>':''}${o.sz?`<w:sz w:val="${o.sz*2}"/><w:szCs w:val="${o.sz*2}"/>`:''}${hl?'<w:highlight w:val="yellow"/>':''}</w:rPr>`;
+  return txt.split('\n').map((ln,i)=>`<w:r>${rp}${i?'<w:br/>':''}<w:t xml:space="preserve">${xe(ln)}</w:t></w:r>`).join('');
+ }).join('');
+}
+const wP=(t,o)=>`<w:p>${wRuns(t,o)}</w:p>`;
+const wBreak='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+function buildDocXml(items){
+ const d=today(),b=[];
+ b.push(wP(`MDK-Stellungnahmen vom ${d.de}`,{b:1,sz:14}),wP(`${items.length} ${items.length===1?'Fall':'Fälle'}, jeder Brief beginnt auf einer neuen Seite. Gelb markierte Stellen sind noch offen.`));
+ items.forEach((it,i)=>b.push(wP(`${i+1}. ${it.k||'ohne Kennung'} – Bausteine ${it.ids.join(', ')||'–'}${openCount(it)?' – noch offene Felder':''}`)));
+ items.forEach((it,i)=>{
+  b.push(wBreak,wP(`Fall ${i+1}: ${it.k||'ohne Kennung'}`,{b:1,sz:12}));
+  it.p.forEach(x=>b.push(wP(x,x==='Literatur'?{b:1}:undefined)));
+  if(it.l.length){b.push(wP('Literatur',{b:1}));it.l.forEach(x=>b.push(wP(x,{sz:9})))}
+ });
+ return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${b.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1134" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+}
+async function buildDocx(items){
+ if(!window.JSZip)throw new Error('nozip');
+ const z=new JSZip();
+ z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+ z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+ z.file('word/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="de-DE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>');
+ z.file('word/document.xml',buildDocXml(items));
+ return z.generateAsync({type:'blob'});
+}
+let dlNs;
+(async()=>{try{dlNs=await window.claude?.use?.('downloads')}catch{dlNs=null}})();
+$('dl').addEventListener('click',async()=>{
+ if(!S.mappe.length)return;
+ const ns=dlNs??await window.claude?.use?.('downloads').catch(()=>null);
+ if(!ns&&window.claude?.use){msg('Herunterladen ist hier nicht möglich. Bitte „Alle Briefe kopieren“ nutzen und in Word einfügen.');return}
+ try{
+  const blob=await buildDocx(S.mappe),fn=`MDK-Stellungnahmen ${today().iso}.docx`;
+  if(ns)await ns.save({filename:fn,data:blob});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+  msg('Word-Datei gespeichert. Die Mappe bleibt erhalten, bis du sie leerst.');
+ }catch(e){
+  const c=e?.code;
+  msg(c==='declined'?'Speichern abgebrochen.':c==='rate_limited'?'Es ist schon ein Speichern-Dialog offen.':e?.message==='nozip'?'Die Word-Funktion konnte nicht geladen werden. Bitte „Alle Briefe kopieren“ nutzen.':'Speichern hat nicht geklappt. Bitte „Alle Briefe kopieren“ nutzen.');
+ }
+});
+$('cpall').addEventListener('click',async()=>{
+ const plainOf=t=>t.replace(/\u0001(.*?)\u0002/g,'[$1]');
+ const txt=S.mappe.map((it,i)=>[`Fall ${i+1}: ${it.k||'ohne Kennung'}`,...it.p,...(it.l.length?['Literatur',...it.l]:[])].map(plainOf).join('\n\n')).join('\n\n— — — — —\n\n');
+ const html=S.mappe.map((it,i)=>`<p style="${i?'page-break-before:always;':''}font-weight:bold">${esc(`Fall ${i+1}: ${it.k||'ohne Kennung'}`)}</p>`+it.p.concat(it.l.length?['Literatur',...it.l]:[]).map(x=>`<p>${esc(x).replace(/\u0001(.*?)\u0002/g,'<span style="background:yellow">[$1]</span>').replace(/\n/g,'<br>')}</p>`).join('')).join('');
+ try{
+  if(window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);
+  else await navigator.clipboard.writeText(txt);
+  msg('Alle Briefe kopiert. In Word einfügen: jeder Fall beginnt auf einer neuen Seite.');
+ }catch{
+  try{await navigator.clipboard.writeText(txt);msg('Alle Briefe als Text kopiert.')}catch{msg('Kopieren wurde vom Browser blockiert.')}
+ }
+});
+
+const h=self.claude?.hot;
+function snap(){h?.snapshot(()=>JSON.parse(JSON.stringify(S)))}
+function drawAll(){drawSeg();drawBase();drawList();$('kenn').value=S.base.kenn||'';drawMappe();render()}
+function start(d){if(d&&d.base)Object.assign(S,d);drawAll()}
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
