@@ -8,12 +8,12 @@
   "lang": "de",
   "icons": [
     {
-      "src": "mdk-icon-192.png",
+      "src": "mdk-arzt-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "mdk-icon-512.png",
+      "src": "mdk-arzt-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
